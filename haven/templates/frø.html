@@ -62,7 +62,9 @@
       {% if post.år %}
       <div><dt>Købt/høstet</dt><dd>{{ post.år }}</dd></div>
       {% endif %}
+      {% if post.bedst_før %}
       <div><dt>Bedst før</dt><dd>{{ post.bedst_før }}</dd></div>
+      {% endif %}
       {% if post.rest %}
       <div><dt>Rest</dt><dd>{{ post.rest | capitalize }}</dd></div>
       {% endif %}
