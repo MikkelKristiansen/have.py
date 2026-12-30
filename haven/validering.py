@@ -211,7 +211,9 @@ def _print_fejl_og_afslut(fejl: list) -> None:
 # ── have check (brugervendt dry-run) ─────────────────────────────────────────────
 
 def check(yaml_filer, strict=False, farver=False):
-    """Validér hele projektet — kritiske fejl og advarsler med præcise handlingsanvisninger."""
+    """Validér hele projektet — kritiske fejl og advarsler med præcise handlingsanvisninger.
+
+    Returnerer antal fejl, så kalderen kan afslutte med fejlkode."""
     fejl = 0
     advarsler = 0
 
@@ -270,7 +272,7 @@ def check(yaml_filer, strict=False, farver=False):
     if fejl:
         print(f"\n{'─'*40}")
         print(f"❌ {fejl} kritiske fejl — ret dem før du fortsætter.\n")
-        return
+        return fejl
 
     # ── 1. planter.yaml ────────────────────────────────────────────────────────
     print(f"\n🔍 1. planter.yaml\n")
@@ -581,6 +583,7 @@ def check(yaml_filer, strict=False, farver=False):
         print(f"⚠️  0 fejl, {advarsler} advarsler{suffix}.\n")
     else:
         print(f"❌ {fejl} fejl, {advarsler} advarsler — ret fejlene før du genererer.\n")
+    return fejl
 
 
 # ── Schema-generering (JSON Schema for editor-validering) ────────────────────────

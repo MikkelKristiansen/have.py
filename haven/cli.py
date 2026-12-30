@@ -147,8 +147,8 @@ def main():
 
     # hent-inbox delegerer til haven.inbox inkl. alle dens flags
     if len(sys.argv) >= 2 and sys.argv[1] == "hent-inbox":
-        subprocess.run([sys.executable, "-m", "haven.inbox"] + sys.argv[2:])
-        sys.exit(0)
+        r = subprocess.run([sys.executable, "-m", "haven.inbox"] + sys.argv[2:])
+        sys.exit(r.returncode)
 
     parser = argparse.ArgumentParser(
         description="have — generer HTML + indeks for hele haven.",
@@ -282,9 +282,9 @@ def main():
         sys.exit(0)
 
     if args.kommando == "check":
-        check(yaml_filer, strict=getattr(args, "strict", False),
-              farver=getattr(args, "farver", False))
-        sys.exit(0)
+        fejl = check(yaml_filer, strict=getattr(args, "strict", False),
+                     farver=getattr(args, "farver", False))
+        sys.exit(1 if fejl else 0)
 
     if args.kommando == "gennemgang":
         gennemgang.kør(args)
