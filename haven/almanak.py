@@ -20,7 +20,7 @@ from .indlaes import load_yaml, _les_entries_mappe, skriv_hvis_ændret
 __all__ = ["flet_almanakker", "generer_måned_svg", "generer_samlet_almanak"]
 
 
-def flet_almanakker(projekter_data, entries_fil=None):
+def flet_almanakker(projekter_data, entries_fil=None, yaml_filer=None):
     """
     Fletter måneder fra alle almanakfiler.
     Returnerer liste af 12 måneder med blandede entries og begivenheder.
@@ -41,7 +41,7 @@ def flet_almanakker(projekter_data, entries_fil=None):
     # i flere områder.
     område_titler: dict[str, str] = {}
     bed_navne: dict[tuple[str, str], str] = {}
-    for yaml_sti in YAML_FILER_DEFAULT:
+    for yaml_sti in yaml_filer or YAML_FILER_DEFAULT:
         if os.path.exists(yaml_sti):
             data = load_yaml(yaml_sti)
             meta = data.get("meta", {})
@@ -297,7 +297,7 @@ def generer_samlet_almanak(projekter_yaml, almanak_sti, env, alle_planter=None, 
         return
 
     år = år_fra_yaml or år or AKTIVT_ÅR
-    måneder  = flet_almanakker(projekter_data, entries_fil=entries_fil)
+    måneder  = flet_almanakker(projekter_data, entries_fil=entries_fil, yaml_filer=yaml_filer)
     for mån in måneder:
         mån["vejr"] = generer_måned_svg(temperatur_dict.get(MÅNEDER_LANG[mån["måned"] - 1], {}))
     # Alle planter sorteret alfabetisk til samlet kalender

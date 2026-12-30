@@ -405,7 +405,7 @@ def main():
         _server.serve(root="out/", port=args.port, open_url_delay=1)
         sys.exit(0)
 
-    upload_filer = generer_alle(yaml_filer)
+    generer_alle(yaml_filer)
 
 
 

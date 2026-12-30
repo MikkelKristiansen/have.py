@@ -256,7 +256,7 @@ def _æg_oversigt(entries: list, aktive_høner: int = 0) -> "dict | None":
     return resultat
 
 
-def generer_hons_html(yaml_sti, html_sti, env, nav_context=None, data_mappe_sti=None):
+def generer_hons_html(yaml_sti, html_sti, env, nav_context=None, data_mappe_sti=None, år=None):
     """Generer en husdyr-zoneside (hønsehus): register + observationslog.
 
     Returnerer de berigede entries, så kalderen kan genbruge dem til ICS-generering.
@@ -296,7 +296,7 @@ def generer_hons_html(yaml_sti, html_sti, env, nav_context=None, data_mappe_sti=
         dyr          = dyr,
         entries      = entries,
         har_ics      = har_ics,
-        ics_fil      = f"{html_navn}-{AKTIVT_ÅR}.ics",
+        ics_fil      = f"{html_navn}-{år or AKTIVT_ÅR}.ics",
         æg_data      = æg_data,
         aktuel_måned = datetime.date.today().month,
         **(nav_context or {}),
