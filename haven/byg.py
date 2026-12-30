@@ -169,10 +169,12 @@ def generer_alle(yaml_filer=None) -> list:
         }
         (nav_dyr if _meta.get("type") == "husdyr" else nav_bede).append(_post)
 
+    # År efter aktivt_år er under planlægning ('have nyt-år') og har ingen sider endnu.
     _data_basis = str(PROJECT_ROOT / "data")
     år_liste = sorted([
         int(d) for d in os.listdir(_data_basis)
-        if d.isdigit() and os.path.isdir(os.path.join(_data_basis, d))
+        if d.isdigit() and int(d) <= AKTIVT_ÅR
+        and os.path.isdir(os.path.join(_data_basis, d))
     ]) if os.path.isdir(_data_basis) else [AKTIVT_ÅR]
 
     from .kontekst import FRØ_FIL

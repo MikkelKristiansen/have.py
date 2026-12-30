@@ -100,3 +100,23 @@ def test_nyt_år_afviser_eksisterende_år_før_spørgsmålet(tmp_path):
     assert r.returncode == 1
     assert "findes allerede" in r.stdout
     assert "spurgt" not in r.stderr
+
+
+def test_planlagt_år_vises_ikke_på_sitet(tmp_path):
+    """Et nyt år er kun en plan, indtil aktivt_år skiftes — ingen døde links i menuen."""
+    rod, env, år = _projekt(tmp_path)
+    # init's eksempelplanter peger på et billede, som brugeren selv skal lægge ind
+    from PIL import Image
+    billede = rod / "fotos" / "planter" / "placeholder.jpg"
+    billede.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (40, 40)).save(billede)
+    _nyt_år(rod, env, år + 1, cwd=rod)
+
+    r = subprocess.run([sys.executable, "-m", "haven.cli", "build"],
+                       cwd=rod, env=env, capture_output=True, text=True)
+
+    assert r.returncode == 0, f"build fejlede:\n{r.stdout}\n{r.stderr}"
+    sider = list((rod / "out").rglob("*.html"))
+    assert sider
+    for side in sider:
+        assert f"/{år + 1}/" not in side.read_text(encoding="utf-8"), side
