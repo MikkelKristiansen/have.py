@@ -29,8 +29,15 @@ def data_mappe(config: dict) -> Path:
     return PROJECT_ROOT / config["stier"]["data"] / str(config["aktivt_år"])
 
 
+def out_rod(config: dict) -> Path:
+    """Mappen, sitet bygges i. HAVEN_UD vinder over stier.out i haven.yaml, så
+    apps-mk kan bygge direkte til den mappe, have.mkuv.dk vises fra."""
+    ud = os.environ.get("HAVEN_UD")
+    return Path(ud).resolve() if ud else PROJECT_ROOT / config["stier"]["out"]
+
+
 def out_mappe(config: dict) -> Path:
-    return PROJECT_ROOT / config["stier"]["out"] / str(config["aktivt_år"])
+    return out_rod(config) / str(config["aktivt_år"])
 
 
 def sti(config: dict, navn: str) -> Path:
