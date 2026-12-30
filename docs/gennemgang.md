@@ -65,7 +65,7 @@ Normalåret hentes én gang fra Open-Meteo og caches i `.cache/`
 punkt og tager det i dialog: fakta fra `vis`, spørgsmål til dig, et forslag
 til en dom, og dine svar skrevet ind i filen.
 
-## Næste etaper
+## Bagefter
 
-2. Frøoptælling, og `have nyt-år` læser dommene, når det skaber næste års bede.
-3. Indkøbsliste, såbegivenheder i kalenderen og gennemgang af almanakken.
+Planen for næste år laves ud fra dommene, men ikke automatisk: hvad der passer
+hvor, er et valg. Se [aarsskifte.md](aarsskifte.md).

@@ -21,7 +21,7 @@ Sprog: dansk (kode, UI og dokumentation).
 ## Nøglefiler
 - `haven/cli.py`        Hoved-entrypoint og al HTML-generering (~6000 linjer)
 - `haven/models.py`     Pydantic-modeller (Plante, FotoModel)
-- `haven/config.py`     Konfigurationsindlæsning (haven.yaml + .env)
+- `haven/config.py`     Konfigurationsindlæsning (haven.yaml)
 - `haven/fotos.py`      Fotohåndtering og Wikimedia-integration
 - `haven/wikidata.py`   Wikidata SPARQL-forespørgsler
 - `haven/havefotos.py`  Dagbogsfotos (validering og synkronisering)
@@ -38,7 +38,6 @@ Sprog: dansk (kode, UI og dokumentation).
 have build          # Generer HTML til out/{{aktivt_år}}/
 have watch          # Auto-rebuild ved YAML-ændringer
 have check          # Valider YAML og krydsreferencer
-have deploy         # build + upload (SFTP eller FTP)
 have ny-plante      # Tilføj plante (interaktiv)
 have ny-entry       # Ny dagbogsindtastning (interaktiv)
 have ny-bed         # Nyt bed i en zone (interaktiv)
@@ -52,7 +51,7 @@ L2: Struktur (Pydantic)
 L3: Krydsreferencer (plant_id, fotostier)
 
 ## Konfiguration
-`haven.yaml` i projektroden styrer aktivt år, bede og deploy-protokol.
+`haven.yaml` i projektroden styrer aktivt år og bede.
 Credentials (SFTP/FTP) kun i `.env`, aldrig i YAML.
 
 ## Stack

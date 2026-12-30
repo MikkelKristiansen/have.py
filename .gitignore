@@ -15,22 +15,17 @@ uv.lock
 
 # === .env-filer (adgangskoder) ===
 .env
-!.env.eksempel
 
 # === Genereret output ===
 out/
 # have gennemgang vejr: normalåret fra Open-Meteo (cache, ikke data)
 .cache/
 
-# === Build-artefakter ===
-haven-starter-*.tar.gz
-
 # === Lokal brugerkonfiguration ===
 haven.yaml
 
-# === Privat datarepo (eget git-repo i data/; kun eksempel/ hører til kode-repoet) ===
-/data/*
-!/data/eksempel/
+# === Privat datarepo (eget git-repo i data/) ===
+/data/
 fotos/entries/
 fotos/frø/
 haven.yaml

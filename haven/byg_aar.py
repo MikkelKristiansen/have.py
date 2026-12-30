@@ -10,7 +10,6 @@ fælles for alle år (planteoversigt, frø, søgning), bor i byg.
 """
 
 import os
-import shutil
 import sys
 from pathlib import Path
 
@@ -18,7 +17,7 @@ from .almanak import generer_samlet_almanak
 from .feeds import generer_ics, generer_rss_almanak, generer_rss_dagbog
 from .generering import _sync_mappe, generer_html, generer_index, projekt_info
 from .hoens import generer_hons_html, generer_hons_ics
-from .indlaes import load_yaml, skriv_hvis_ændret
+from .indlaes import load_yaml
 from .kontekst import BASE_URL, FOTOS_MAPPE, PLANTER_FIL
 
 __all__ = ["byg_år", "find_område_filer", "nav_for_år", "kopiér_statisk"]

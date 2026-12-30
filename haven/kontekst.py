@@ -9,12 +9,7 @@ VIGTIGT: PLANTE_DB/DYR_DB skal deles som *samme objekt*. Importér dem og mutér
 kun in-place (.update()/.clear()) — re-bind dem aldrig i andre moduler.
 """
 
-import sys
-
-from .config import (
-    load_config, data_mappe, out_mappe, sti,
-    ftp_adgangskode, rotation_cyklus,
-)
+from .config import load_config, data_mappe, out_mappe, sti
 
 _config = load_config()
 
@@ -35,48 +30,7 @@ YAML_FILER_DEFAULT = [
 
 BASE_URL = _config["site"]["basis_url"]
 
-GYLDIGE_PROTOKOLLER = ("ftp", "sftp")
-
-
-def normaliser_protokoller(rå) -> list:
-    """Normalisér deploy.protokol (streng eller liste) til en ordnet liste af
-    gyldige protokoller. 'ingen'/tom → []. Dubletter og ukendte værdier filtreres."""
-    if rå is None:
-        return []
-    værdier = [rå] if isinstance(rå, str) else list(rå)
-    ud: list = []
-    for v in værdier:
-        v = str(v).strip().lower()
-        if v in ("", "ingen"):
-            continue
-        if v in GYLDIGE_PROTOKOLLER:
-            if v not in ud:
-                ud.append(v)
-        else:
-            print(f"[ADVARSEL] Ukendt deploy-protokol: {v!r} — ignoreres "
-                  f"(gyldige: {', '.join(GYLDIGE_PROTOKOLLER)})", file=sys.stderr)
-    return ud
-
-
-_deploy = _config.get("deploy", {})
-DEPLOY_PROTOKOLLER = normaliser_protokoller(_deploy.get("protokol", "ingen"))
-
-_sftp = _deploy.get("sftp", {})
-SFTP_HOST   = _sftp.get("host", "")
-SFTP_BRUGER = _sftp.get("bruger", "")
-SFTP_MAPPE  = _sftp.get("mappe", "")
-# Ingen SFTP-adgangskode: sftp går over ssh med nøgle. lftp kan ikke aflevere
-# et kodeord til ssh, så en HAVE_SFTP_KODE ville alligevel aldrig blive brugt.
-
-_ftp = _deploy.get("ftp", {})
-FTP_HOST   = _ftp.get("host", "")
-FTP_BRUGER = _ftp.get("bruger", "")
-FTP_MAPPE  = _ftp.get("mappe", "")
-FTP_KODE   = ftp_adgangskode()
-
 # ── Sædskifte ────────────────────────────────────────────────────────────────
-# rotation.cyklus i haven.yaml: bede i rotationsrækkefølge (cirkulær). Tom = slået fra.
-ROTATION_CYKLUS = rotation_cyklus(_config)
 # Tunge familier der ikke bør gå igen i samme bed to år i træk → dansk etiket.
 TUNGE_FAMILIER = {
     "Solanaceae":   "kartofler/tomater",

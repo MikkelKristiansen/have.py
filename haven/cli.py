@@ -6,7 +6,7 @@ Læser YAML-filer og producerer HTML til webbrug og print via browser.
 
 Brug:
   have build                         # generer HTML lokalt
-  have deploy                        # byg og upload til server
+  have check                         # find fejl i dine filer
 """
 
 import sys
@@ -17,52 +17,26 @@ import datetime
 
 # ── Imports ──────────────────────────────────────────────────────────────────────
 #
-# cli.py er kun entry point: argparse-opsætning + main()-dispatch (+ kør_alt). Al
+# cli.py er kun entry point: argparse-opsætning + main()-dispatch. Al
 # logik bor i de udskilte moduler (se briefs/cli-opdeling.md). Importerne herunder
 # er bevidst eksplicitte og afspejler præcis hvad dispatchen kalder.
 
 from . import __version__
 from .kontekst import (
-    PLANTE_DB, PLANTER_FIL, DEPLOY_PROTOKOLLER, normaliser_protokoller,
+    PLANTE_DB, PLANTER_FIL,
 )
 from .indlaes import byg_plante_db, _find_yaml_filer
 from .validering import check, opdater_schema_plante_ids, opdater_schema_planter
 from .byg import generer_alle
-from .deploy import upload, upload_ftp
 from .gem_data import gem_data
 from .gennemgang import kommando as gennemgang
 from .nyt_aar import nyt_år
 from .vejr import hent_vejr
 from .wizards import (
-    init_projekt, nyt_område, ny_entry, ret_entry, ny_plante, ret_i_plante_yaml,
+    ny_entry, ret_entry, ny_plante, ret_i_plante_yaml,
     ret_foto, nyt_bed, plant_en_plante, riv_en_plante_op, ret_en_plante, ret_bed,
     hons_ny_høne, hons_ny_obs, wizard_ny_frø,
 )
-
-
-def kør_alt(lokal: bool = False) -> None:
-    """Kør hele den daglige arbejdsgang i rækkefølge: hent nye indlæg fra inboxen
-    og byg + deploy sitet. Et fejlende trin stopper ikke de øvrige (afslutter dog
-    med fejlkode hvis noget gik galt). Data gemmes separat med 'have gem-data'.
-
-    lokal=True læser inboxen direkte fra disk (--lokal) — bruges når have kører på
-    samme maskine som have-inbox (fx headless auto-import på apps-mk)."""
-    hent_inbox = ["have", "hent-inbox", "--skriv"] + (["--lokal"] if lokal else [])
-    trin = [
-        ("📥  Henter dagbogsindlæg fra inboxen", hent_inbox),
-        ("🚀  Bygger og deployer",                ["have", "deploy"]),
-    ]
-    fejlede = []
-    for navn, kmd in trin:
-        print(f"\n{'═' * 52}\n  {navn}\n{'═' * 52}")
-        if subprocess.run(kmd).returncode != 0:
-            fejlede.append(navn.strip())
-            print("⚠️  Trinnet meldte en fejl — fortsætter med resten.")
-    print()
-    if fejlede:
-        print(f"⚠️  'have alt' færdig, men disse trin havde problemer: {', '.join(fejlede)}")
-        sys.exit(1)
-    print("✅  'have alt' færdig — hentet og deployet. 🌿")
 
 
 class GrupperetHelp(argparse.RawDescriptionHelpFormatter):
@@ -84,9 +58,7 @@ class GrupperetHelp(argparse.RawDescriptionHelpFormatter):
 KOMMANDO_OVERSIGT = """\
 Kommandoer:
 
-  Projekt & sæson
-    init                Sæt aktuelle mappe op som haveprojekt
-    område              Opret nyt havområde i aktuelle projekt
+  Sæson
     nyt-år              Klargør ny sæson (fx: have nyt-år 2027)
     gennemgang          Årsgennemgang: status, opret, vis <navn>, vejr
 
@@ -106,7 +78,7 @@ Kommandoer:
   Dagbog & data
     ny-entry            Opret ny dagbogsentry
     ret-entry           Ret en eksisterende dagbogs- eller hønse-entry
-    hent-inbox          Hent dagbogsindlæg fra have-inbox-webappen
+    hent-inbox          Importér dagbogsindlæg (kører af sig selv på apps-mk)
     hent-havefotos      Tjek og synkronisér almanakfotos i entries
     hent-fotos          Hent plantefotos fra Wikimedia
     hent-vejr           Hent historisk vejrdata fra Open-Meteo
@@ -114,20 +86,18 @@ Kommandoer:
   Høns
     hons                Hønsemodul — observationer og dyreregister (se: have hons --help)
 
-  Byg & udgiv
+  Byg & gem
     build               Generer alle HTML-sider (alias for: have uden argumenter)
     watch               Filwatcher der genbygger ved ændringer (livereload)
     check               Validér planter.yaml og krydsreferencér mod bede
-    deploy              Generer alle sider og upload til server
-    alt                 Kør hele arbejdsgangen: hent-inbox → deploy
     gem-data            Commit + push af havedata-repoet (data/ → origin)
 
 Kør 'have <kommando> --help' for detaljer om en enkelt kommando.
 
 Eksempler:
   have build
-  have deploy
   have check
+  HAVEN_AAR=2028 have plant-en-plante    # planlæg et kommende år
   have nyt-år 2027
 """
 
@@ -159,14 +129,6 @@ def main():
                         version=f"have {__version__}")
     subparsers = parser.add_subparsers(dest="kommando", metavar="<kommando>")
 
-    # Subkommando: init
-    init_parser = subparsers.add_parser("init", help="Sæt aktuelle mappe op som haveprojekt")
-    init_parser.add_argument("--ja", "-j", action="store_true",
-                             help="Acceptér alle defaults uden at spørge (til CI og test)")
-
-    # Subkommando: område
-    subparsers.add_parser("område", help="Opret nyt havområde i aktuelle projekt")
-
     # Subkommando: check
     subparsers.add_parser("opdater-schema", help="Opdater plante_id-enum i bed.schema.json fra planter.yaml")
     check_parser = subparsers.add_parser("check", help="Validér planter.yaml og krydsreferencér mod bede")
@@ -194,11 +156,7 @@ def main():
     subparsers.add_parser("hent-havefotos", help="Tjek og synkronisér almanakfotos i entries")
 
     # Subkommando: hent-inbox (delegeres til haven.inbox; her kun for --help-synlighed)
-    _p_inbox = subparsers.add_parser("hent-inbox", help="Hent dagbogsindlæg fra have-inbox-webappen (SFTP) og behandl dem")
-    _p_inbox.add_argument("--skriv", action="store_true",
-                          help="Importér til data/, byg site og ryd serverens inbox (uden flaget: dry-run)")
-    _p_inbox.add_argument("--lokal", action="store_true",
-                          help="Læs inboxen lokalt fra disk i stedet for via SFTP (samme maskine som have-inbox)")
+    subparsers.add_parser("hent-inbox", help="Importér dagbogsindlæg fra have-inbox-webappen (kører på apps-mk)")
 
     # Subkommando: nyt-bed
     subparsers.add_parser("nyt-bed", help="Tilføj nyt bed til en zone-YAML-fil (interaktiv wizard)")
@@ -230,20 +188,6 @@ def main():
     # Subkommando: build (alias for default)
     subparsers.add_parser("build", help="Generer alle HTML-sider (alias for: have uden argumenter)")
 
-    # Subkommando: deploy
-    _p_deploy = subparsers.add_parser("deploy", help="Generer alle sider og upload til server (protokol sat i haven.yaml)")
-    _p_deploy.add_argument(
-        "--protokol", nargs="+", choices=["ftp", "sftp", "ingen"], metavar="PROTOKOL",
-        help="Overstyr deploy.protokol for denne kørsel — ét eller flere mål, fx: "
-             "--protokol ftp sftp (uploader i nævnt rækkefølge)",
-    )
-
-    # Subkommando: alt — kør hele arbejdsgangen
-    _p_alt = subparsers.add_parser("alt", help="Kør hele arbejdsgangen: hent-inbox → deploy")
-    _p_alt.add_argument("--lokal", action="store_true",
-                        help="Læs inboxen lokalt fra disk i stedet for via SFTP "
-                             "(når have kører på samme maskine som have-inbox, fx apps-mk)")
-
     # Subkommando: gem-data
     _p_gem = subparsers.add_parser("gem-data", help="Commit + push af havedata-repoet (data/)")
     _p_gem.add_argument("besked", nargs="?", metavar="BESKED",
@@ -266,14 +210,6 @@ def main():
     args = parser.parse_args()
 
     yaml_filer = args.yaml if args.yaml else _find_yaml_filer()
-
-    if args.kommando == "init":
-        init_projekt(ja=args.ja)
-        sys.exit(0)
-
-    if args.kommando == "område":
-        nyt_område()
-        sys.exit(0)
 
     if args.kommando == "opdater-schema":
         PLANTE_DB.update(byg_plante_db(PLANTER_FIL))
@@ -348,47 +284,12 @@ def main():
             hons_parser.print_help()
         sys.exit(0)
 
-    if args.kommando == "alt":
-        kør_alt(lokal=args.lokal)
-        sys.exit(0)
-
     if args.kommando == "gem-data":
         gem_data(args.besked)
         sys.exit(0)
 
     if args.kommando == "hent-vejr":
         hent_vejr(args.år, force=args.force)
-        sys.exit(0)
-
-    if args.kommando == "deploy":
-        # --protokol overstyrer haven.yaml for denne kørsel; ellers bruges konfig.
-        protokoller = (normaliser_protokoller(args.protokol)
-                       if args.protokol else DEPLOY_PROTOKOLLER)
-        if not protokoller:
-            print("ℹ️  Upload sprunget over — sæt deploy.protokol til fx 'sftp', 'ftp' "
-                  "eller [ftp, sftp] i haven.yaml (eller brug --protokol)")
-            sys.exit(0)
-
-        upload_filer = generer_alle(_find_yaml_filer())  # byg én gang, upload til alle mål
-        upload_funktioner = {"ftp": upload_ftp, "sftp": upload}
-        fejlede = []
-        for i, p in enumerate(protokoller):
-            if len(protokoller) > 1:
-                print(f"\n── Deploy {i+1}/{len(protokoller)}: {p} ──────────────────────────")
-            try:
-                upload_funktioner[p](upload_filer)
-            except SystemExit as e:
-                # Upload-funktionerne afslutter med sys.exit(1) ved fejl; fang det så
-                # et nedbrud på ét mål ikke afbryder de øvrige.
-                if e.code not in (0, None):
-                    fejlede.append(p)
-                    rest = " — fortsætter med resten" if i < len(protokoller) - 1 else ""
-                    print(f"⚠️  Deploy til {p} fejlede{rest}.", file=sys.stderr)
-        if fejlede:
-            print(f"\n❌ Deploy fejlede for: {', '.join(fejlede)}")
-            sys.exit(1)
-        if len(protokoller) > 1:
-            print(f"\n✅ Deploy færdig til alle mål: {', '.join(protokoller)}")
         sys.exit(0)
 
     if args.kommando == "watch":

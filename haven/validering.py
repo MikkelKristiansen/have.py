@@ -17,13 +17,13 @@ from pydantic import ValidationError
 from .config import sti, PROJECT_ROOT
 from .kontekst import (
     _config, PLANTER_FIL, DYR_FIL, FRØ_FIL, SKADEDYR_FIL, FOTOS_MAPPE, DATA_MAPPE,
-    AKTIVT_ÅR, ALMANAK_FIL, ENTRIES_FIL, ROTATION_CYKLUS, TUNGE_FAMILIER, PLANTE_DB,
+    AKTIVT_ÅR, ALMANAK_FIL, ENTRIES_FIL, PLANTE_DB,
 )
 from .models import Plante, Høne
 from .indlaes import (
     load_yaml, load_bed_yaml, skriv_hvis_ændret, load_skadedyr,
-    find_dominerende_familier,
 )
+from .saedskifte import gengangere
 
 __all__ = [
     "valider_planter", "valider_hoenser", "valider_referencer", "valider_frø",
@@ -244,7 +244,7 @@ def check(yaml_filer, strict=False, farver=False):
         OK(f"{DATA_MAPPE}/ fundet")
 
     if not os.path.isfile(PLANTER_FIL):
-        E(f"{PLANTER_FIL} mangler — opret filen eller kør: have init")
+        E(f"{PLANTER_FIL} mangler")
     else:
         OK(f"{PLANTER_FIL} fundet")
 
@@ -375,7 +375,7 @@ def check(yaml_filer, strict=False, farver=False):
     for yaml_sti in yaml_filer:
         if not os.path.isfile(yaml_sti):
             E(f"{yaml_sti} mangler — ret bede-listen i haven.yaml "
-              f"eller opret filen med: have ny-bed")
+              f"eller opret filen med: have nyt-bed")
             continue
 
         data  = load_bed_yaml(yaml_sti)
@@ -521,32 +521,21 @@ def check(yaml_filer, strict=False, farver=False):
         if not issues:
             OK(f"{len(skadedyr_db)} skadedyr — referencer og familier ok")
 
-    # ── 7. Sædskifte (kun hvis rotation.cyklus er sat) ──────────────────────────
-    if ROTATION_CYKLUS:
-        print(f"\n🔍 7. Sædskifte\n")
-        if not PLANTE_DB:
-            PLANTE_DB.update({p["id"]: p for p in alle_planter if p.get("id")})
-        data_rod = DATA_MAPPE.parent
-        tidligere = sorted(
-            (int(p.name) for p in data_rod.iterdir()
-             if p.is_dir() and p.name.isdigit() and int(p.name) < AKTIVT_ÅR),
-            reverse=True,
-        ) if data_rod.is_dir() else []
-        if not tidligere:
-            OK("Ingen tidligere år at sammenligne med — sædskifte kan ikke vurderes endnu")
-        else:
-            forrige_år = tidligere[0]
-            gengangere = 0
-            for i, bed_navn in enumerate(ROTATION_CYKLUS):
-                iår   = find_dominerende_familier(AKTIVT_ÅR, bed_navn) & set(TUNGE_FAMILIER)
-                ifjor = find_dominerende_familier(forrige_år, bed_navn) & set(TUNGE_FAMILIER)
-                for familie in sorted(iår & ifjor):
-                    næste = ROTATION_CYKLUS[(i + 1) % len(ROTATION_CYKLUS)]
-                    W(f"{familie} ({TUNGE_FAMILIER[familie]}) er i {bed_navn} både i "
-                      f"{forrige_år} og {AKTIVT_ÅR} — rotér til næste bed i cyklussen ({næste})")
-                    gengangere += 1
-            if gengangere == 0:
-                OK(f"Ingen tunge familier går igen i samme bed ({forrige_år}→{AKTIVT_ÅR})")
+    # ── 7. Sædskifte ───────────────────────────────────────────────────────────
+    print(f"\n🔍 7. Sædskifte\n")
+    PLANTE_DB.update({p["id"]: p for p in alle_planter if p.get("id")})
+    tidligere = [int(p.name) for p in DATA_MAPPE.parent.iterdir()
+                 if p.is_dir() and p.name.isdigit() and int(p.name) < AKTIVT_ÅR]
+    if not tidligere:
+        OK("Ingen tidligere år at sammenligne med — sædskifte kan ikke vurderes endnu")
+    else:
+        forrige_år = max(tidligere)
+        samme = gengangere(forrige_år, AKTIVT_ÅR)
+        for bed in samme:
+            W(f"{bed.navn}: {' og '.join(bed.etiketter)} både i {forrige_år} og {AKTIVT_ÅR} — "
+              f"flyt dem til et andet bed, eller forny jorden")
+        if not samme:
+            OK(f"Ingen tunge familier går igen i samme bed ({forrige_år}→{AKTIVT_ÅR})")
 
     # ── 8. Farvetabel (kun ved --farver) ───────────────────────────────────────
     if farver:

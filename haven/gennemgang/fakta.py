@@ -11,9 +11,10 @@ Læser kun gennem kontekst + indlaes. PLANTE_DB skal være fyldt af kalderen
 
 from dataclasses import dataclass, field
 
-from ..kontekst import _config, PLANTE_DB, SKADEDYR_DB, TUNGE_FAMILIER
+from ..kontekst import _config, PLANTE_DB, SKADEDYR_DB
+from .. import saedskifte
 from ..indlaes import (load_yaml, load_bed_yaml, _les_entries_mappe,
-                       find_dominerende_familier, skadedyr_for_plante)
+                       skadedyr_for_plante)
 from .stier import DATA_ROD
 
 __all__ = ["Afgrøde", "Bed", "Område", "Sted",
@@ -119,17 +120,16 @@ def indlæg_for_sort(alle: list[dict], plante_id: str) -> list[dict]:
     return [e for e in alle if plante_id in e.get("plante_id", [])]
 
 
-def tunge_familier(år: int, område: Område) -> dict[int, list[str]]:
-    """Tunge familier (sædskiftet) i området i år og året før: {år: [etiketter]}.
+def tunge_familier(år: int, område: Område, bed: Bed) -> dict[int, list[str]]:
+    """Tunge familier (sædskiftet) i bedet i år og året før: {år: [etiketter]}.
 
-    Et år uden data for området er udeladt — ellers ligner det "ingen tunge familier".
+    Et år, hvor bedet ikke fandtes, er udeladt — ellers ligner det "ingen tunge familier".
     """
     resultat = {}
     for å in (år - 1, år):
-        if not (DATA_ROD / str(å) / f"{område.fil}.yaml").exists():
-            continue
-        familier = find_dominerende_familier(å, område.fil)
-        resultat[å] = [TUNGE_FAMILIER[f] for f in sorted(familier) if f in TUNGE_FAMILIER]
+        fundet = saedskifte.tunge_familier(å).get((område.html_navn, bed.id))
+        if fundet:
+            resultat[å] = fundet.etiketter
     return resultat
 
 

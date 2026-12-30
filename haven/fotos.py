@@ -22,7 +22,6 @@ import argparse
 import html
 import re
 import shutil
-import sys
 import time
 import urllib.request
 from pathlib import Path

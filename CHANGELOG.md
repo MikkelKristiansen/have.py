@@ -5,6 +5,28 @@ Format følger [Keep a Changelog](https://keepachangelog.com/da/1.0.0/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-30
+
+### Ændret
+- **Alle år bygges ens og fra bunden** (`byg_aar.py`). Arkivårene havde deres egen
+  kode, som krævede, at `out/<år>/` fandtes, og tegnede hønsesiden forkert.
+- **Sædskifte regnes pr. bed** (`saedskifte.py`) og ikke pr. områdefil. `rotation:` i
+  `haven.yaml` er væk.
+- **Indlæg gemmes under datoens år** (`entries.py`), ikke under `aktivt_år`.
+  `have ret-entry` viser alle år.
+- **`have check` og `have hent-inbox` afslutter med fejlkode**, når noget er galt.
+- **`wizards.py` er delt i en fil pr. emne** (`haven/wizards/`), og hver wizard har en test.
+- Testene bruger en fast prøvehave (`tests/prøvehave/`).
+
+### Tilføjet
+- `HAVEN_AAR=2028 have …` arbejder på et kommende år, uden at siden skifter.
+- `HAVEN_UD` bygger siden i en anden mappe.
+- `docs/aarsskifte.md`: fra gennemgang til ny plan, trin for trin.
+
+### Fjernet
+- `have deploy`, `have alt`, FTP/SFTP og `.env`: apps-mk bygger selv have.mkuv.dk.
+- `have init`, `have område`, startpakken og eksempelhaven: programmet har én bruger.
+
 ### Tilføjet (november 2026)
 - **Bed på dagbogsindlæg** — valgfrit `bed_id:` i frontmatter (fx `drivhus-nord`). Sættes fra have-inbox' nye bed-dropdown og føres med af `have hent-inbox`. Bedets navn vises som pille på områdesiden og efter sektionen i almanakken ("Drivhuset · Det store drivhus — nord").
 

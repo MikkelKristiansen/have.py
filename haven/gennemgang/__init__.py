@@ -5,8 +5,7 @@ flere uger, og 'have gennemgang' viser, hvad der mangler. Fakta (indlæg,
 sædskifte, skadedyr, vejr) genereres hver gang, de vises, og gemmes aldrig.
 
 Pakken bygger ved siden af den gamle kode og læser kun fra den (kontekst,
-indlaes, config) — intet i site-bygningen importerer herfra. Undtagelsen
-bliver nyt_aar.py, der i etape 2 skal læse dommene.
+indlaes, config) — intet i site-bygningen importerer herfra.
 
 Moduler:
   stier        hvor filerne bor, og hvad de hedder

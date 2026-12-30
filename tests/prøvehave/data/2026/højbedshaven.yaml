@@ -1,0 +1,23 @@
+meta: {år: 2026, titel: Højbedshaven, html_navn: hoejbede, ikon: 🥕}
+bede:
+- id: bed-1
+  navn: Højbed 1
+  bredde_cm: 300
+  dybde_cm: 80
+  # Denne kommentar skal overleve, at en wizard retter filen
+  zoner:
+  - navn: Kål
+    bredde: 0.6
+    afgrøder:
+    - {plante_id: groenkaal-scarlet, fra: 5, til: 12}
+  - navn: Gulerødder
+    bredde: 0.2
+    plante_id: guleroedder-nantes
+- id: bed-2
+  navn: Højbed 2
+  bredde_cm: 300
+  dybde_cm: 80
+  zoner:
+  - navn: Kartofler
+    bredde: 1.0
+    plante_id: kartoffel-sava

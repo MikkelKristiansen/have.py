@@ -58,7 +58,7 @@ def vis_status(status: Status) -> None:
 
     næste = status.næste()
     if næste is None:
-        print("\n🎉 Alt er gennemgået. Næste skridt er planen (etape 2).")
+        print("\n🎉 Alt er gennemgået. Næste skridt er planen: se docs/aarsskifte.md")
     elif næste == "erfaringer":
         print("\n➡️  Næste: erfaringerne")
     else:
@@ -112,9 +112,9 @@ def vis_bed(år: int, område: fakta.Område, bed: fakta.Bed | None, alle_indlæ
             plante_ids.append(pid)
             print(f"  {_plantenavn(pid)}")
 
-    tunge = fakta.tunge_familier(år, område)
+    tunge = fakta.tunge_familier(år, område, bed) if bed else {}
     if any(tunge.values()):
-        print("\nSædskifte (tunge familier i området):")
+        print("\nSædskifte (tunge familier i bedet):")
         for å, etiketter in tunge.items():
             print(f"  {å}: {', '.join(etiketter) or '—'}")
 

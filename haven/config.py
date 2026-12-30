@@ -7,12 +7,9 @@ Finder haven.yaml relativt til denne fils placering, ikke til cwd.
 from pathlib import Path
 import os
 import yaml
-from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(os.environ.get("HAVEN_ROOTDIR", str(Path(__file__).parent.parent))).resolve()
 CONFIG_FIL = PROJECT_ROOT / "haven.yaml"
-
-load_dotenv(PROJECT_ROOT / ".env", override=True)
 
 
 def load_config() -> dict:
@@ -22,7 +19,12 @@ def load_config() -> dict:
             f"Opret den i projektroden — se README.md for skema."
         )
     with open(CONFIG_FIL, encoding="utf-8") as f:
-        return yaml.safe_load(f)
+        config = yaml.safe_load(f)
+    # HAVEN_AAR=2028 have plant-en-plante: arbejd på et kommende år, uden at
+    # siden skifter (det gør aktivt_år i haven.yaml, som alle maskiner deler).
+    if os.environ.get("HAVEN_AAR"):
+        config["aktivt_år"] = int(os.environ["HAVEN_AAR"])
+    return config
 
 
 def data_mappe(config: dict) -> Path:
@@ -42,12 +44,3 @@ def out_mappe(config: dict) -> Path:
 
 def sti(config: dict, navn: str) -> Path:
     return PROJECT_ROOT / config["stier"][navn]
-
-
-def rotation_cyklus(config: dict) -> list:
-    """Bede i sædskifte-rækkefølge (rotation.cyklus). Tom liste hvis ikke sat."""
-    return (config.get("rotation") or {}).get("cyklus") or []
-
-
-def ftp_adgangskode() -> str:
-    return os.environ.get("HAVE_FTP_KODE", "")

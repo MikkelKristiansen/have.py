@@ -1,0 +1,40 @@
+meta: {titel: Planteregister, html_navn: planter}
+planter:
+- id: guleroedder-nantes
+  navn: Gulerødder
+  sort: Nantes
+  latin: Daucus carota
+  familie: Apiaceae
+  farve: '#fb8c00'
+  placering: Sol
+  direkte: 4
+  høst_fra: 7
+  høst_til: 10
+- id: groenkaal-scarlet
+  navn: Grønkål
+  sort: Scarlet
+  latin: Brassica oleracea
+  familie: Brassicaceae
+  farve: '#6a1b9a'
+  placering: Sol
+  udplantning: 5
+  høst_fra: 10
+  høst_til: 3
+- id: kartoffel-sava
+  navn: Kartoffel
+  sort: Sava
+  latin: Solanum tuberosum
+  familie: Solanaceae
+  farve: '#a1887f'
+  placering: Sol
+  direkte: 4
+  høst_fra: 7
+  høst_til: 8
+- id: aebletrae
+  navn: Æbletræ
+  latin: Malus domestica
+  familie: Rosaceae
+  farve: '#c62828'
+  placering: Sol
+  høst_fra: 9
+  høst_til: 10

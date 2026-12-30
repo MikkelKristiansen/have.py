@@ -1,23 +1,28 @@
 """haven.nyt_aar — 'have nyt-år': klargør en ny sæson ud fra den forrige.
 
-Handler-modul, udskilt fra wizards.py 26. sep 2026. Her skal årsreviewet
-også kobles på: det kører netop, når et nyt år sættes op, og skal ikke gøre
-wizards.py (3.600+ linjer) endnu større.
-
-Afhænger af kontekst (stier, sædskifte, PLANTE_DB), indlaes (plante-db,
-familier) og scaffold (meta-standardfelter). questionary og ruamel
-importeres lokalt i funktionerne, som i resten af handler-laget.
+Kopierer årets filer, nulstiller dagbogen og viser, hvor de tunge familier
+stod. Selve planen laves bagefter, med wizards eller i filerne.
 """
 
 import os
 import sys
 
-from .kontekst import (DATA_MAPPE, FOTOS_MAPPE, PLANTE_DB, ROTATION_CYKLUS,
-                       TUNGE_FAMILIER)
-from .indlaes import byg_plante_db, find_dominerende_familier
-from .scaffold import _META_FELTER_DEFAULT
+from .kontekst import (DATA_MAPPE, FOTOS_MAPPE, PLANTE_DB)
+from .indlaes import byg_plante_db
+from .saedskifte import tunge_familier
 
 __all__ = ["nyt_år"]
+
+# Felter, som enhver områdefils meta skal have; mangler de, tilføjes de tomme.
+_META_FELTER_DEFAULT = {
+    "titel": "",
+    "html_navn": "",
+    "ikon": "",
+    "ikon_billede": "",
+    "undertitel": "",
+    "beskrivelse": "",
+    "tags": [],
+}
 
 
 # Nøgler i en årsfil, der beskriver det gamle år og ikke skal med i kopien.
@@ -99,45 +104,19 @@ def nyt_år(nyt_år_num: int):
 
     print(f"\n✅ {til_mappe}/ klar til sæson {nyt_år_num}")
 
-    # ── Sædskifteforslag (valgfrit — kun hvis rotation.cyklus er sat) ──────────
-    _sædskifteforslag(tidligere_år[0], nyt_år_num)
+    _vis_sædskifte(tidligere_år[0])
 
     print(f"\nNæste skridt: Sæt aktivt_år: {nyt_år_num} i haven.yaml og rediger dine bede-filer")
 
 
-def _sædskifteforslag(kilde_år: int, nyt_år_num: int) -> None:
-    """Rådgiv om sædskifte for tunge familier efter nyt-år-kopieringen.
-
-    Læser kilde-årets bede, finder hvilke der har Solanaceae/Brassicaceae, og
-    foreslår det næste bed i rotation.cyklus. Ingen ændringer i YAML — kun råd.
-    Springes stille over hvis rotation.cyklus ikke er sat i haven.yaml.
-    """
-    if not ROTATION_CYKLUS:
-        return
-    import questionary
+def _vis_sædskifte(kilde_år: int) -> None:
+    """Vis, hvor de tunge familier stod, så de kan flyttes i planen. Retter intet."""
     if not PLANTE_DB:
         PLANTE_DB.update(byg_plante_db())
-
-    forslag = []
-    for i, bed_navn in enumerate(ROTATION_CYKLUS):
-        tunge = find_dominerende_familier(kilde_år, bed_navn) & set(TUNGE_FAMILIER)
-        if tunge:
-            næste_bed = ROTATION_CYKLUS[(i + 1) % len(ROTATION_CYKLUS)]
-            for familie in sorted(tunge):
-                forslag.append((familie, bed_navn, næste_bed))
-    if not forslag:
+    bede = [b for b in tunge_familier(kilde_år).values() if b.familier]
+    if not bede:
         return
-
-    linje = "─" * 43
-    print(f"\n{linje}")
-    print(f"  Sædskifteforslag for {nyt_år_num}")
-    print(linje)
-    for familie, bed_navn, næste_bed in forslag:
-        print(f"  {familie} ({TUNGE_FAMILIER[familie]}) er i {bed_navn} i {kilde_år}.")
-        print(f"  → Anbefalet bed i {nyt_år_num}: {næste_bed}\n")
-    print(linje)
-    print("  Husk at opdatere dine bed-YAML'er manuelt.")
-    print("  have check vil advare hvis de tunge familier")
-    print("  forbliver i samme bed to år i træk.")
-    print(linje)
-    questionary.press_any_key_to_continue("Tryk Enter for at fortsætte …").ask()
+    print(f"\nSædskifte — her stod de tunge familier i {kilde_år}:")
+    for bed in bede:
+        print(f"  {bed.navn}: {', '.join(bed.etiketter)}")
+    print("Flyt dem gerne til et andet bed. 'have check' advarer, hvis de bliver.")

@@ -13,7 +13,8 @@ Pydantic-modellerne i `haven/models.py` dækker i dag `planter.yaml`. Når de
 Runtime-konfiguration. Ligger altid i projektroden.
 
 ```yaml
-aktivt_år: 2026           # (påkrævet) det år der bygges og vises som standard
+aktivt_år: 2026           # (påkrævet) det år, siden viser; tidligere år kommer i arkivet
+                          # HAVEN_AAR=2027 have … arbejder på et andet år uden at skifte
 
 stier:                    # stier relativt til projektroden — sjældent nødvendigt at ændre
   data: data
@@ -35,19 +36,8 @@ kontakt_email: ""         # valgfri — sendes med i User-Agent ved Wikimedia-do
 
 hero_billede: fotos/min-have.jpg   # valgfri — baggrundsbillede på forsiden
 
-deploy:
-  protokol: [ftp, sftp]   # "sftp", "ftp", "ingen" — eller en liste for flere mål
-                          # (uploader i nævnt rækkefølge; overstyr med: have deploy --protokol sftp)
-  sftp:
-    host: eksempel.dk
-    bruger: mit_brugernavn
-    mappe: www
-    # Ingen adgangskode — sftp logger på med SSH-nøgle
-  ftp:
-    host: eksempel.dk
-    bruger: mit_brugernavn
-    mappe: /haven
-    # Adgangskode: HAVE_FTP_KODE miljøvariabel eller .env
+inbox:
+  sti: /srv/apps/have_inbox-data/inbox   # kun på apps-mk: her lægger dagbogs-appen indlæg
 ```
 
 ---

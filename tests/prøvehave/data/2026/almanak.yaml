@@ -1,0 +1,62 @@
+meta: {år: 2026, titel: Almanak, undertitel: Prøvehaven}
+måneder:
+- måned: 1
+  navn: Januar
+  indledninger:
+  - {område_id: hoejbede, tekst: Tekst om januar.}
+  begivenheder: []
+- måned: 2
+  navn: Februar
+  indledninger:
+  - {område_id: hoejbede, tekst: Tekst om februar.}
+  begivenheder: []
+- måned: 3
+  navn: Marts
+  indledninger:
+  - {område_id: hoejbede, tekst: Tekst om marts.}
+  begivenheder: []
+- måned: 4
+  navn: April
+  indledninger:
+  - {område_id: hoejbede, tekst: Tekst om april.}
+  begivenheder: []
+- måned: 5
+  navn: Maj
+  indledninger:
+  - {område_id: hoejbede, tekst: Tekst om maj.}
+  begivenheder: []
+- måned: 6
+  navn: Juni
+  indledninger:
+  - {område_id: hoejbede, tekst: Tekst om juni.}
+  begivenheder: []
+- måned: 7
+  navn: Juli
+  indledninger:
+  - {område_id: hoejbede, tekst: Tekst om juli.}
+  begivenheder: []
+- måned: 8
+  navn: August
+  indledninger:
+  - {område_id: hoejbede, tekst: Tekst om august.}
+  begivenheder: []
+- måned: 9
+  navn: September
+  indledninger:
+  - {område_id: hoejbede, tekst: Tekst om september.}
+  begivenheder: []
+- måned: 10
+  navn: Oktober
+  indledninger:
+  - {område_id: hoejbede, tekst: Tekst om oktober.}
+  begivenheder: []
+- måned: 11
+  navn: November
+  indledninger:
+  - {område_id: hoejbede, tekst: Tekst om november.}
+  begivenheder: []
+- måned: 12
+  navn: December
+  indledninger:
+  - {område_id: hoejbede, tekst: Tekst om december.}
+  begivenheder: []

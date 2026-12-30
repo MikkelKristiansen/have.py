@@ -1,97 +1,45 @@
-"""have hent-inbox — hent dagbogsindlæg fra have-inbox-webappen og behandl dem.
+"""have hent-inbox — importér dagbogsindlæg fra have-inbox-webappen.
 
 have-inbox er en selvstændig Flask-app (på apps-mk), hvor man fra telefonen
-opretter dagbogsindlæg med foto. Indlæggene gemmes råt i en inbox-mappe på serveren:
+opretter dagbogsindlæg med foto. Indlæggene gemmes råt i en inbox-mappe:
 
     inbox/{dato}_{tid}/entry.yaml   + 01.jpg
 
-Dette modul henter mappen via SFTP/SSH (nøgle-auth, som git-remoten), laver hvert
-indlæg til en rigtig entry via cli.opret_entry (navngivning, thumbnail, dublet-suffiks),
-bygger sitet og rydder inboxen på serveren.
+Dette modul gør hvert indlæg til en rigtig entry (navn, thumbnail, dubletter),
+bygger sitet og rydder inboxen. Det køres på apps-mk af have-publicer.sh.
 
-    have hent-inbox            # dry-run: vis hvad der ligger i inboxen
-    have hent-inbox --skriv    # importér, byg site og ryd serverens inbox
+    have hent-inbox            # vis kun, hvad der ligger i inboxen
+    have hent-inbox --skriv    # importér, byg site og ryd inboxen
 
-Konfiguration i haven.yaml under 'inbox:' (host, bruger, sti).
-
-Lagdeling (efter cli-opdelingen, briefs/cli-opdeling.md): importerer fra render-/
-handler-lagene, ikke fra cli — opret-kerner fra wizards, byg-orkestratoren fra byg,
-fil-opdagelse fra indlaes og lftp-quoting fra deploy.
+Mappen står i haven.yaml under inbox.sti.
 """
 import argparse
 import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 import yaml
 
-from .wizards import opret_entry, opret_hons_entry
+from .entries import opret_entry, opret_hons_entry
 from .byg import generer_alle
 from .indlaes import _find_yaml_filer, slugify
-from .deploy import _lftp_q
 from .config import load_config, PROJECT_ROOT
 
 _cfg = load_config()
 _inbox = _cfg.get("inbox", {}) or {}
-INBOX_HOST = _inbox.get("host", "")
-INBOX_BRUGER = _inbox.get("bruger", "")
 INBOX_STI = (_inbox.get("sti", "") or "").rstrip("/")
 
-# Tom adgangskode i URL'en (':@') → lftp prøver ikke at hente password (vi bruger
-# SSH-nøgle via connect-program); det undgår en misvisende "GetPass failed"-linje.
-_SFTP_URL = f"sftp://{INBOX_BRUGER}:@{INBOX_HOST}"
 
-# Fælles lftp-indstillinger: brug systemets ssh (nøgle-auth) og sæt timeouts, så en
-# stall fejler frem for at hænge i det uendelige.
-_LFTP_OPTS = [
-    'set sftp:connect-program "ssh -a -x -o BatchMode=yes"',
-    "set net:timeout 15",
-    "set net:max-retries 2",
-    "set net:reconnect-interval-base 5",
-]
-
-
-def _kør_lftp(linjer: list[str]) -> int:
-    """Kør et lftp-script og returnér exit-koden. Output streames live (ikke buffret),
-    så en overførsel ikke ser frossen ud."""
-    script = "\n".join([*_LFTP_OPTS, *linjer, "bye", ""])
-    try:
-        r = subprocess.run(["lftp"], input=script, text=True)
-    except FileNotFoundError:
-        print("❌ lftp er ikke installeret — kør: sudo pacman -S lftp")
-        sys.exit(1)
-    return r.returncode
-
-
-def hent_ned(lokal: Path) -> int:
-    """Spejl serverens inbox ned i en lokal mappe (remote → local)."""
-    return _kør_lftp([
-        f"open {_lftp_q(_SFTP_URL)}",
-        f"mirror --verbose {_lftp_q(INBOX_STI + '/')} {_lftp_q(str(lokal) + '/')}",
-    ])
-
-
-def ryd_på_server(navne: list[str]) -> int:
-    """Fjern de behandlede indlægs-mapper på serveren."""
-    cmds = [f"open {_lftp_q(_SFTP_URL)}"]
-    cmds += [f"rm -r {_lftp_q(f'{INBOX_STI}/{navn}')}" for navn in navne]
-    return _kør_lftp(cmds)
-
-
-def kopiér_lokalt(kilde: Path, lokal: Path) -> int:
-    """--lokal: kopiér inbox-undermapperne fra disk til arbejdsmappen (i stedet
-    for at hente dem via SFTP). Behandling sker på kopien, så den live inbox ikke
-    muteres mens vi læser. Returnerer 0 (parallel til hent_ned)."""
+def kopiér_lokalt(kilde: Path, lokal: Path) -> None:
+    """Kopiér indlæggene til arbejdsmappen, så inboxen ikke ændres, mens vi læser."""
     for d in sorted(kilde.iterdir()):
         if d.is_dir():
             shutil.copytree(d, lokal / d.name)
-    return 0
 
 
 def ryd_lokalt(navne: list[str]) -> int:
-    """--lokal: fjern de behandlede indlægs-mapper direkte fra den lokale inbox."""
+    """Fjern de behandlede indlægs-mapper fra inboxen. Returnerer 1 ved fejl."""
     feil = 0
     for navn in navne:
         try:
@@ -474,73 +422,42 @@ def behandl(lokal: Path, skriv: bool) -> list[str]:
 def main():
     ap = argparse.ArgumentParser(
         prog="have hent-inbox",
-        description="Hent dagbogsindlæg fra have-inbox-webappen og behandl dem.",
+        description="Importér dagbogsindlæg fra have-inbox-webappen (køres på apps-mk).",
     )
     ap.add_argument("--skriv", action="store_true",
-                    help="Importér til data/, byg site og ryd inboxen på serveren "
-                         "(uden flaget: dry-run der kun viser indholdet).")
-    ap.add_argument("--lokal", action="store_true",
-                    help="Læs inbox-mappen direkte fra disk (når have kører på samme "
-                         "maskine som have-inbox, fx apps-mk) i stedet for via SFTP, og "
-                         "ryd lokalt. Kræver ingen SSH-nøgle/agent — egnet til headless "
-                         "auto-import.")
+                    help="Importér til data/, byg site og ryd inboxen "
+                         "(uden flaget: vis kun indholdet).")
     args = ap.parse_args()
 
-    if args.lokal:
-        if not INBOX_STI:
-            print("❌ Mangler inbox.sti i haven.yaml (kræves til --lokal).")
-            sys.exit(1)
-        if not Path(INBOX_STI).is_dir():
-            print(f"❌ Lokal inbox-sti findes ikke: {INBOX_STI}")
-            sys.exit(1)
-        print(f"📥 Læser lokal inbox: {INBOX_STI}")
-    elif not (INBOX_HOST and INBOX_BRUGER and INBOX_STI):
-        print("❌ Mangler inbox-konfiguration i haven.yaml.\n"
-              "   Tilføj fx:\n"
-              "     inbox:\n"
-              "       host: server.eksempel\n"
-              "       bruger: brugernavn\n"
-              "       sti: /home/yunohost.app/have_inbox/inbox")
+    if not INBOX_STI or not Path(INBOX_STI).is_dir():
+        print(f"❌ Inboxen findes ikke her ({INBOX_STI or 'inbox.sti er ikke sat'}). "
+              f"Den ligger på apps-mk, som selv importerer hvert 10. minut.")
         sys.exit(1)
-    else:
-        print(f"📥 Henter inbox fra {INBOX_BRUGER}@{INBOX_HOST}:{INBOX_STI}")
 
     with tempfile.TemporaryDirectory(prefix="have-inbox-") as tmp:
-        lokal = Path(tmp)
-        hentet = kopiér_lokalt(Path(INBOX_STI), lokal) if args.lokal else hent_ned(lokal)
-        if hentet != 0:
-            print("❌ Kunne ikke hente fra serveren (tjek SSH-adgang og sti).")
-            sys.exit(1)
-
-        mapper = [d for d in lokal.iterdir() if d.is_dir()]
-        if not mapper:
+        kopi = Path(tmp)
+        kopiér_lokalt(Path(INBOX_STI), kopi)
+        antal = sum(1 for d in kopi.iterdir() if d.is_dir())
+        if not antal:
             print("✅ Inboxen er tom — intet at hente.")
             sys.exit(0)
 
-        print(f"\nFundet {len(mapper)} indlæg i inboxen:")
-        behandlede = behandl(lokal, args.skriv)
-
+        print(f"\nFundet {antal} indlæg i inboxen:")
+        behandlede = behandl(kopi, args.skriv)
         if not args.skriv:
-            print(f"\nℹ️  Dry-run — intet gemt. Kør 'have hent-inbox --skriv' for at "
-                  f"importere, bygge og rydde serverens inbox.")
+            print("\nℹ️  Intet gemt. Kør 'have hent-inbox --skriv' for at importere.")
             sys.exit(0)
-
         if not behandlede:
-            print("\n⚠️  Ingen indlæg kunne behandles — serveren ryddes ikke.")
+            print("\n⚠️  Ingen indlæg kunne behandles — inboxen ryddes ikke.")
             sys.exit(1)
 
         print("\n🔨 Bygger site...")
         generer_alle(_find_yaml_filer())
-
-        hvor = "lokalt" if args.lokal else "på serveren"
-        print(f"🧹 Rydder inbox {hvor}...")
-        ryddet = ryd_lokalt(behandlede) if args.lokal else ryd_på_server(behandlede)
-        if ryddet == 0:
-            print(f"\n✅ {len(behandlede)} indlæg importeret, site bygget og inbox ryddet.")
-        else:
-            print(f"\n⚠️  {len(behandlede)} indlæg importeret og site bygget, men oprydningen "
-                  f"{hvor} fejlede — fjern mapperne manuelt.")
+        if ryd_lokalt(behandlede):
+            print("\n⚠️  Indlæggene er importeret, men inboxen kunne ikke ryddes — "
+                  "fjern mapperne manuelt.")
             sys.exit(1)
+        print(f"\n✅ {len(behandlede)} indlæg importeret, site bygget og inbox ryddet.")
 
 
 if __name__ == "__main__":

@@ -1,85 +1,61 @@
-# haven — starter
+# have.py
 
-En tom have-skabelon klar til at komme i gang med
-[haven](https://github.com/mikkeljk/have.py).
-
-> 👉 **Ny her? Start med [Kom i gang på 5 minutter](docs/kom-i-gang.md).**
-
-## Kom i gang
-
-Forudsætter Python 3.11 eller nyere.
-
-```bash
-python -m venv .venv
-source .venv/bin/activate    # Windows: .venv\Scripts\activate
-pip install -e .
-have init
-```
-
-Wizarden guider dig igennem opsætning af haven — navn, haveafsnit,
-undertitler og deploy-konfiguration.
-
-Kør derefter:
-
-```bash
-have build
-```
-
-Sitet ligger i `out/`. Åbn `out/index.html` i en browser.
+Et personligt haveprogram. Planter, bede, dagbog og høns står i tekstfiler, og
+programmet laver dem om til en hjemmeside. Skrevet til én have og én bruger;
+koden ligger frit fremme, men der er ingen vejledning til at sætte den op hos
+andre.
 
 ## Daglig brug
 
+Siden opdaterer sig selv. Ret en fil, eller skriv i dagbogen på telefonen, så er
+det på siden kort efter (se [docs/sync.md](docs/sync.md)).
+
 ```bash
-have build              # byg sitet
-have watch              # byg automatisk ved ændringer
-have check              # validér YAML og krydsreferencér planter mod bede
-have nyt-år 2027        # opret ny sæson
-have ny-plante          # tilføj plante til planter.yaml (interaktiv wizard)
-have ret-i-plante-yaml  # ret en eksisterende plante i planter.yaml (interaktiv wizard)
-have ny-entry           # opret dagbogspost (interaktiv wizard)
-have nyt-bed            # opret nyt bed i en havezone, fx. et nyt bed i et højbed
-have plant-en-plante    # plant en plante i et eksisterende bed (interaktiv wizard)
-have riv-en-plante-op   # fjern en zone fra et bed (interaktiv wizard)
-have ret-en-plante      # ret en zone i et bed (interaktiv wizard)
-have ret-bed            # omfordel zone-bredder i et bed (interaktiv wizard)
-have hent-fotos         # hent plantefotos fra Wikimedia Commons
-have hent-havefotos     # tjek og synkronisér almanakfotos i entries
-have hent-vejr          # hent historisk vejrdata fra Open-Meteo til almanak.yaml
-have område             # opret nyt haveafsnit i aktuelle projekt
-have deploy             # byg + upload til server
+have build              # byg siden på laptoppen, så du kan se den i out/
+have watch              # byg automatisk, hver gang du gemmer
+have check              # find fejl i filerne
+have gem-data           # gem havens data i git
 ```
 
-## YAML-filer
+## Kommandoer, der spørger sig frem
 
-Indholdet redigeres i tre typer filer:
+```bash
+have ny-plante          have ret-i-plante-yaml   have ret-foto     have ny-frø
+have nyt-bed            have ret-bed
+have plant-en-plante    have ret-en-plante       have riv-en-plante-op
+have ny-entry           have ret-entry
+have hons ny-høne       have hons ny-obs
+```
 
-| Fil | Beskrivelse |
+De viser altid, hvad de vil skrive, før de gemmer. `have --help` viser resten.
+
+## Når året er gået
+
+[docs/aarsskifte.md](docs/aarsskifte.md): fra gennemgang til ny plan, trin for trin.
+
+## Filerne
+
+| Fil | Indhold |
 |-----|-------------|
-| `data/planter.yaml` | Fælles plantedatabase med kalenderdata og fotos |
-| `data/{år}/{bed}.yaml` | Ét haveafsnit med bede, zoner og planter |
-| `data/{år}/almanak.yaml` | Månedsvise begivenheder og noter |
+| `data/planter.yaml` | alle sorter med kalender, afstand og foto |
+| `data/{år}/{område}.yaml` | bedene i et område, og hvad der står i dem |
+| `data/{år}/almanak.yaml` | årets opgaver og vejr |
+| `data/{år}/entries/` | dagbogen |
+| `data/{år}/gennemgang/`, `data/erfaringer.md` | årsgennemgangen |
+| `data/frø.yaml`, `data/dyr.yaml` | frølager og hønseregister |
+| `haven.yaml` | indstillinger, bl.a. `aktivt_år` |
 
-Se den fulde feltdokumentation i [`docs/skema.md`](docs/skema.md).
+Alle felter står i [docs/skema.md](docs/skema.md).
 
-## Konfiguration
-
-`haven.yaml` er din lokale konfigurationsfil og er ikke inkluderet i repositoriet.
-Kopiér eksempelfilen og tilpas den:
-
-```bash
-cp haven.example.yaml haven.yaml
-```
-
-Rediger `haven.yaml` og sæt mindst `aktivt_år` og `bede` til dine egne værdier.
-Se kommentarerne i filen for forklaring af hvert felt.
-
-## Adgangskoder til deploy
+## Udvikling
 
 ```bash
-cp .env.eksempel .env
-# Rediger .env og indsæt adgangskode
+python -m venv .venv && .venv/bin/pip install -e ".[dev]"
+.venv/bin/pytest
 ```
+
+Testene bruger en lille prøvehave i `tests/prøvehave/` og rører aldrig den rigtige.
 
 ## Licens
 
-Se `LICENSE` (kode, MIT) og `LICENSE-INDHOLD.md` (indhold, CC BY 4.0).
+`LICENSE` (kode, MIT) og `LICENSE-INDHOLD.md` (indhold, CC BY 4.0).
