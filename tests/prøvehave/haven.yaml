@@ -1,0 +1,5 @@
+# Lille fast have til testene. Kopieres til en midlertidig mappe i hver test.
+aktivt_år: 2026
+stier: {data: data, out: out, fotos: fotos}
+bede: [højbedshaven, frugthaven, hons]
+site: {basis_url: "https://have.test/"}

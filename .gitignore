@@ -22,13 +22,13 @@ out/
 .cache/
 
 # === Lokal brugerkonfiguration ===
-haven.yaml
+/haven.yaml
 
 # === Privat datarepo (eget git-repo i data/) ===
 /data/
 fotos/entries/
 fotos/frø/
-haven.yaml
+/haven.yaml
 fotos/baggrunde/
 fotos/dyr/
 
