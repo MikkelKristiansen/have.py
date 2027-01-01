@@ -39,6 +39,7 @@ fotos/*.jpeg
 fotos/*.png
 
 # === Interne arbejdsdokumenter ===
+.claude/
 briefs/
 CLAUDE.md
 KONTEKST.md
