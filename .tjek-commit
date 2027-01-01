@@ -1,0 +1,11 @@
+# Tests, tjek-commit kører før hvert commit (ca. 12 sekunder, uden net).
+#
+# Hooken kører i en midlertidig kopi af det, der er staged. Kopien har intet
+# .venv, så pytest lånes fra hovedmappen. Det er stadig kopiens kode, der
+# testes: tests/conftest.py sætter PYTHONPATH til den mappe, testene ligger i.
+python="$HOME/synosync/3.Resources/have.py/.venv/bin/python"
+if ! "$python" -c 'import pytest'; then
+    echo "pytest mangler i $python. Kør 'pip install -e \".[dev]\"' i hovedmappens .venv."
+    exit 1
+fi
+"$python" -m pytest -q
