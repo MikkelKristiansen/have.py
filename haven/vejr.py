@@ -47,6 +47,10 @@ def hent_vejr(år: int, force: bool = False):
     else:
         slut_dato = i_dag.replace(day=1) - datetime.timedelta(days=1)
 
+    # Månederne samles efter navn nedenfor, så dage fra året efter ville havne i
+    # det gamle års januar.
+    slut_dato = min(slut_dato, datetime.date(år, 12, 31))
+
     if slut_dato < start_dato:
         print(f"ℹ️  Ingen afsluttede måneder at hente for {år} endnu")
         return
