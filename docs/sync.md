@@ -17,6 +17,7 @@ En ændring ét sted dukker automatisk op de andre steder.
 |---|---|
 | `out/` | hver maskine bygger sin egen; ellers skriver to i de samme filer |
 | `.venv`, `__pycache__` | hører til den enkelte maskine |
+| `.git` | hver maskine har sin egen; ellers skriver flere i den på én gang, og det giver konflikter |
 
 Reglerne står i `.stignore-faelles` i roden af synosync.
 
@@ -38,6 +39,9 @@ Script og systemd-units ligger i have_inbox-repoet, mappen `deploy/`.
 ## Versionering
 
 - **Kode:** egen git-server, spejlet til GitHub. Der pushes kun til egen server.
+  Filerne synkes, men det gør commits ikke. Har den anden laptop committet og
+  pushet, så kør `git fetch && git reset origin/main` (aldrig `--hard`), før du
+  selv committer.
 - **Data:** `data/` er sit eget, **private** git-repo. Gem med
   `have gem-data [besked]` på x1. Indlæg, som apps-mk har importeret, kommer
   med ved næste `gem-data`.
